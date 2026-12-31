@@ -1,0 +1,10 @@
+{
+  "appId": "com.ankitjaat.sortverse3d",
+  "appName": "SortVerse 3D 10K",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0b1020"
+  }
+}
