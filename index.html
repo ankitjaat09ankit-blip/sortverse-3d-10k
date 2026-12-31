@@ -761,6 +761,118 @@
     white-space: nowrap;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Floating Mini Music Bar */
+  .mini-player {
+    position: relative;
+    z-index: 14;
+    margin: 0 10px 6px;
+    padding: 7px 10px;
+    border-radius: 14px;
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+    cursor: pointer;
+  }
+  .mp-disc {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .mp-disc.spin { animation: spinDisc 4s linear infinite; }
+  @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .mp-info { flex: 1; min-width: 0; }
+  .mp-title {
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mp-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mp-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    color: var(--text);
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mp-btn:active { transform: scale(0.92); }
+
+  /* Music Sheet */
+  .music-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 4px 0;
+  }
+  .music-ctrl-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text);
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .music-ctrl-btn.play-main {
+    width: 54px;
+    height: 54px;
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    border: none;
+    box-shadow: 0 8px 20px rgba(56,189,248,0.35);
+  }
+  .music-ctrl-btn.active { box-shadow: 0 0 0 2px var(--accent); color: var(--accent); }
+  .seek-wrap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); }
+  .seek-wrap input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .track-list { display: flex; flex-direction: column; gap: 6px; }
+  .track-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .track-item.active {
+    background: linear-gradient(135deg, rgba(56,189,248,0.28), rgba(168,85,247,0.28));
+    border-color: var(--accent);
+  }
+  .track-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -801,6 +913,17 @@
   <main class="stage">
     <div id="board"></div>
   </main>
+
+  <div class="mini-player" id="mini-player" title="Open Music Player">
+    <div class="mp-disc" id="mp-disc">🎵</div>
+    <div class="mp-info">
+      <div class="mp-title" id="mp-title">Tap to load phone songs</div>
+      <div class="mp-sub" id="mp-sub">Background play supported • Local MP3/M4A</div>
+    </div>
+    <button class="mp-btn" id="mp-prev" title="Previous">⏮</button>
+    <button class="mp-btn" id="mp-play" title="Play / Pause">▶</button>
+    <button class="mp-btn" id="mp-next" title="Next">⏭</button>
+  </div>
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="play"><span class="ico">🎮</span>Play</button>
@@ -858,6 +981,10 @@
       </div>
       <div class="sheet-scroll">
         <div class="setting-row">
+          <span>Auto-Rotate Theme Every Level</span>
+          <button class="switch on" id="sw-auto-theme"></button>
+        </div>
+        <div class="setting-row">
           <span>Sound Effects (Web Audio)</span>
           <button class="switch on" id="sw-sfx"></button>
         </div>
@@ -886,6 +1013,51 @@
       </div>
     </div>
   </div>
+
+  <!-- Music Player Sheet -->
+  <div class="sheet-backdrop" id="sheet-music">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>🎵 Phone Music Player</h2>
+        <button class="close-btn" data-close="sheet-music">✕</button>
+      </div>
+      <div style="text-align:center;">
+        <div id="music-now-title" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No song loaded yet</div>
+        <div id="music-now-sub" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Background Play • MediaSession Enabled</div>
+      </div>
+      <div class="seek-wrap">
+        <span id="music-cur">0:00</span>
+        <input type="range" id="music-seek" min="0" max="100" value="0" />
+        <span id="music-dur">0:00</span>
+      </div>
+      <div class="music-controls">
+        <button class="music-ctrl-btn" id="music-shuffle" title="Shuffle">🔀</button>
+        <button class="music-ctrl-btn" id="music-prev" title="Previous">⏮</button>
+        <button class="music-ctrl-btn play-main" id="music-play" title="Play / Pause">▶</button>
+        <button class="music-ctrl-btn" id="music-next" title="Next">⏭</button>
+        <button class="music-ctrl-btn" id="music-loop" title="Loop">🔁</button>
+      </div>
+      <div class="seek-wrap">
+        <span>🔊</span>
+        <input type="range" id="music-vol" min="0" max="1" step="0.05" value="0.85" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <label class="primary-btn" style="flex:1;text-align:center;cursor:pointer;">
+          📂 Add Songs from Phone
+          <input type="file" id="music-upload" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple hidden />
+        </label>
+        <button class="act-btn" id="music-clear" style="padding:10px 12px;">Clear</button>
+      </div>
+      <div class="sheet-scroll" style="max-height:210px;">
+        <div class="track-list" id="track-list">
+          <div style="text-align:center;font-size:12px;color:var(--text-muted);padding:12px;">
+            Tap <b>Add Songs from Phone</b> to load all your downloaded MP3/M4A songs. Music keeps playing while you play & in the background!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <audio id="bg-audio" preload="metadata" playsinline></audio>
 
   <!-- Win Modal -->
   <div id="win-modal">
@@ -1098,6 +1270,7 @@
     haptic: true,
     lightMode: false,
     customBg: '',
+    autoTheme: true,
     themeOverride: null
   };
 
@@ -1415,6 +1588,7 @@
 
   function loadLevel(lvl) {
     state.level = Math.max(1, Math.min(MAX_LEVEL, lvl));
+    if (state.autoTheme) state.themeOverride = null;
     saveState();
     const theme = getActiveTheme(state.level);
     applyTheme(theme);
@@ -1830,10 +2004,25 @@
   }
 
   function syncSettingsUI() {
+    document.getElementById('sw-auto-theme').classList.toggle('on', state.autoTheme);
     document.getElementById('sw-sfx').classList.toggle('on', state.sfx);
     document.getElementById('sw-haptic').classList.toggle('on', state.haptic);
     document.getElementById('sw-light').classList.toggle('on', state.lightMode);
   }
+  document.getElementById('sw-auto-theme').addEventListener('click', () => {
+    state.autoTheme = !state.autoTheme;
+    if (state.autoTheme) {
+      state.themeOverride = null;
+      applyTheme(getActiveTheme(state.level));
+      renderBoard();
+      updateHUD();
+      toast('Auto-rotate themes ON');
+    } else {
+      toast('Auto-rotate themes OFF');
+    }
+    saveState();
+    syncSettingsUI();
+  });
   document.getElementById('sw-sfx').addEventListener('click', () => {
     state.sfx = !state.sfx; saveState(); syncSettingsUI();
   });
@@ -1872,6 +2061,206 @@
       loadLevel(1);
       toast('Progress reset');
     }
+  });
+
+  // ===== Local Phone Music Player + Background Play (MediaSession API) =====
+  const audioEl = document.getElementById('bg-audio');
+  const mpDisc = document.getElementById('mp-disc');
+  const mpTitle = document.getElementById('mp-title');
+  const mpSub = document.getElementById('mp-sub');
+  const mpPlayBtn = document.getElementById('mp-play');
+  const musicPlayBtn = document.getElementById('music-play');
+  const musicNowTitle = document.getElementById('music-now-title');
+  const musicNowSub = document.getElementById('music-now-sub');
+  const musicSeek = document.getElementById('music-seek');
+  const musicCur = document.getElementById('music-cur');
+  const musicDur = document.getElementById('music-dur');
+  const musicVol = document.getElementById('music-vol');
+  const trackListEl = document.getElementById('track-list');
+
+  let playlist = [];
+  let currentTrackIdx = -1;
+  let shuffleOn = false;
+  let loopOn = false;
+  audioEl.volume = 0.85;
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+  function updateMediaSession(track) {
+    if (!('mediaSession' in navigator) || !track) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.name,
+        artist: 'SortVerse 3D Music Player',
+        album: 'Phone Downloads'
+      });
+      navigator.mediaSession.setActionHandler('play', () => audioEl.play().catch(() => {}));
+      navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
+      navigator.mediaSession.setActionHandler('previoustrack', playPrevTrack);
+      navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
+    } catch (e) {}
+  }
+
+  function syncMusicUI() {
+    const playing = !audioEl.paused && currentTrackIdx >= 0;
+    mpPlayBtn.textContent = playing ? '⏸' : '▶';
+    musicPlayBtn.textContent = playing ? '⏸' : '▶';
+    mpDisc.classList.toggle('spin', playing);
+    if (currentTrackIdx >= 0 && playlist[currentTrackIdx]) {
+      const name = playlist[currentTrackIdx].name;
+      mpTitle.textContent = name;
+      mpSub.textContent = playing ? 'Playing • Background active' : 'Paused';
+      musicNowTitle.textContent = name;
+      musicNowSub.textContent = `${currentTrackIdx + 1} / ${playlist.length} • Background Play Ready`;
+    } else {
+      mpTitle.textContent = 'Tap to load phone songs';
+      mpSub.textContent = 'Background play supported • Local MP3/M4A';
+      musicNowTitle.textContent = 'No song loaded yet';
+      musicNowSub.textContent = 'Background Play • MediaSession Enabled';
+    }
+  }
+
+  function renderPlaylist() {
+    if (!playlist.length) {
+      trackListEl.innerHTML = `<div style="text-align:center;font-size:12px;color:var(--text-muted);padding:12px;">
+        Tap <b>Add Songs from Phone</b> to load all your downloaded MP3/M4A songs. Music keeps playing while you play &amp; in the background!
+      </div>`;
+      return;
+    }
+    trackListEl.innerHTML = '';
+    playlist.forEach((tr, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'track-item' + (idx === currentTrackIdx ? ' active' : '');
+      btn.innerHTML = `<span>${idx === currentTrackIdx && !audioEl.paused ? '🔊' : '🎵'}</span><span class="track-name">${tr.name}</span>`;
+      btn.addEventListener('click', () => loadAndPlayTrack(idx));
+      trackListEl.appendChild(btn);
+    });
+  }
+
+  function loadAndPlayTrack(idx) {
+    if (!playlist.length) return;
+    currentTrackIdx = (idx + playlist.length) % playlist.length;
+    const track = playlist[currentTrackIdx];
+    audioEl.src = track.url;
+    audioEl.play().catch(() => {});
+    updateMediaSession(track);
+    syncMusicUI();
+    renderPlaylist();
+  }
+
+  function togglePlayPause() {
+    if (!playlist.length) {
+      document.getElementById('sheet-music').classList.add('open');
+      toast('Add songs from your phone first');
+      return;
+    }
+    if (currentTrackIdx === -1) {
+      loadAndPlayTrack(0);
+      return;
+    }
+    if (audioEl.paused) {
+      audioEl.play().catch(() => {});
+    } else {
+      audioEl.pause();
+    }
+    syncMusicUI();
+    renderPlaylist();
+  }
+
+  function playNextTrack() {
+    if (!playlist.length) return;
+    if (shuffleOn && playlist.length > 1) {
+      let next = Math.floor(Math.random() * playlist.length);
+      if (next === currentTrackIdx) next = (next + 1) % playlist.length;
+      loadAndPlayTrack(next);
+    } else {
+      loadAndPlayTrack(currentTrackIdx + 1);
+    }
+  }
+
+  function playPrevTrack() {
+    if (!playlist.length) return;
+    if (audioEl.currentTime > 3) {
+      audioEl.currentTime = 0;
+    } else {
+      loadAndPlayTrack(currentTrackIdx - 1);
+    }
+  }
+
+  document.getElementById('mini-player').addEventListener('click', (e) => {
+    if (e.target.closest('.mp-btn')) return;
+    closeAllSheets();
+    document.getElementById('sheet-music').classList.add('open');
+  });
+  mpPlayBtn.addEventListener('click', togglePlayPause);
+  musicPlayBtn.addEventListener('click', togglePlayPause);
+  document.getElementById('mp-next').addEventListener('click', playNextTrack);
+  document.getElementById('music-next').addEventListener('click', playNextTrack);
+  document.getElementById('mp-prev').addEventListener('click', playPrevTrack);
+  document.getElementById('music-prev').addEventListener('click', playPrevTrack);
+
+  document.getElementById('music-shuffle').addEventListener('click', (e) => {
+    shuffleOn = !shuffleOn;
+    e.currentTarget.classList.toggle('active', shuffleOn);
+    toast(shuffleOn ? 'Shuffle ON' : 'Shuffle OFF');
+  });
+  document.getElementById('music-loop').addEventListener('click', (e) => {
+    loopOn = !loopOn;
+    audioEl.loop = loopOn;
+    e.currentTarget.classList.toggle('active', loopOn);
+    toast(loopOn ? 'Repeat One ON' : 'Repeat One OFF');
+  });
+
+  document.getElementById('music-upload').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const wasEmpty = playlist.length === 0;
+    files.forEach((f) => {
+      const cleanName = f.name.replace(/\.[^/.]+$/, '');
+      playlist.push({ name: cleanName, url: URL.createObjectURL(f) });
+    });
+    renderPlaylist();
+    toast(`Added ${files.length} song${files.length > 1 ? 's' : ''}`);
+    if (wasEmpty) loadAndPlayTrack(0);
+    else syncMusicUI();
+  });
+
+  document.getElementById('music-clear').addEventListener('click', () => {
+    audioEl.pause();
+    audioEl.src = '';
+    playlist.forEach((t) => { try { URL.revokeObjectURL(t.url); } catch (e) {} });
+    playlist = [];
+    currentTrackIdx = -1;
+    renderPlaylist();
+    syncMusicUI();
+    toast('Playlist cleared');
+  });
+
+  audioEl.addEventListener('timeupdate', () => {
+    if (audioEl.duration) {
+      musicSeek.value = Math.round((audioEl.currentTime / audioEl.duration) * 100);
+      musicCur.textContent = fmtTime(audioEl.currentTime);
+      musicDur.textContent = fmtTime(audioEl.duration);
+    }
+  });
+  audioEl.addEventListener('play', () => { syncMusicUI(); renderPlaylist(); });
+  audioEl.addEventListener('pause', () => { syncMusicUI(); renderPlaylist(); });
+  audioEl.addEventListener('ended', () => {
+    if (!loopOn) playNextTrack();
+  });
+
+  musicSeek.addEventListener('input', () => {
+    if (audioEl.duration) {
+      audioEl.currentTime = (musicSeek.value / 100) * audioEl.duration;
+    }
+  });
+  musicVol.addEventListener('input', () => {
+    audioEl.volume = parseFloat(musicVol.value);
   });
 
   // Boot
