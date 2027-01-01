@@ -915,9 +915,9 @@
   </main>
 
   <div class="mini-player" id="mini-player" title="Open Music Player">
-    <div class="mp-disc" id="mp-disc">🎵</div>
+    <div class="mp-disc" id="mp-disc" style="background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;">♫</div>
     <div class="mp-info">
-      <div class="mp-title" id="mp-title">Tap to load phone songs</div>
+      <div class="mp-title" id="mp-title">♫ Tap to load phone songs</div>
       <div class="mp-sub" id="mp-sub">Background play supported • Local MP3/M4A</div>
     </div>
     <button class="mp-btn" id="mp-prev" title="Previous">⏮</button>
@@ -927,9 +927,15 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="play"><span class="ico">🎮</span>Play</button>
-    <button class="nav-btn" data-tab="levels"><span class="ico">🔢</span>Levels</button>
-    <button class="nav-btn" data-tab="themes"><span class="ico">🎨</span>Themes</button>
-    <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Settings</button>
+    <button class="nav-btn" data-tab="levels" style="position:relative;">
+      <span style="position:absolute;top:-5px;right:4px;background:#ef4444;color:#fff;font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,0.3);">100+ New</span>
+      <span class="ico">🔢</span>Levels
+    </button>
+    <button class="nav-btn" data-tab="themes" style="position:relative;">
+      <span style="position:absolute;top:-5px;right:2px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,0.3);white-space:nowrap;">100+ New Types!</span>
+      <span class="ico">🎨</span>Themes
+    </button>
+    <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Settings<span style="font-size:8px;opacity:0.8;">🌙 Dark Mode</span></button>
   </nav>
 
   <div class="ad-banner">
@@ -1042,11 +1048,15 @@
         <input type="range" id="music-vol" min="0" max="1" step="0.05" value="0.85" />
       </div>
       <div style="display:flex;gap:8px;">
-        <label class="primary-btn" style="flex:1;text-align:center;cursor:pointer;">
-          📂 Add Songs from Phone
+        <label class="primary-btn" style="flex:1;text-align:center;cursor:pointer;font-size:12px;padding:10px 6px;">
+          📁 Scan Folder (All)
+          <input type="file" id="music-folder" webkitdirectory directory multiple hidden />
+        </label>
+        <label class="act-btn" style="flex:1;flex-direction:row;justify-content:center;cursor:pointer;padding:10px 6px;">
+          📂 Pick Songs
           <input type="file" id="music-upload" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple hidden />
         </label>
-        <button class="act-btn" id="music-clear" style="padding:10px 12px;">Clear</button>
+        <button class="act-btn" id="music-clear" style="padding:10px 10px;">Clear</button>
       </div>
       <div class="sheet-scroll" style="max-height:210px;">
         <div class="track-list" id="track-list">
@@ -1330,7 +1340,6 @@
     r.setProperty('--pedestal-top', theme.ped[0]);
     r.setProperty('--pedestal-side', theme.ped[1]);
     document.body.classList.toggle('light-mode', state.lightMode);
-    document.getElementById('mode-toggle').textContent = state.lightMode ? '☀️' : '🌙';
 
     const bgEl = document.getElementById('custom-bg');
     if (state.customBg) {
@@ -1902,13 +1911,6 @@
     sfx.complete();
   });
 
-  document.getElementById('mode-toggle').addEventListener('click', () => {
-    state.lightMode = !state.lightMode;
-    document.getElementById('sw-light').classList.toggle('on', state.lightMode);
-    saveState();
-    applyTheme(getActiveTheme(state.level));
-  });
-
   document.getElementById('btn-next-level').addEventListener('click', () => loadLevel(state.level + 1));
   document.getElementById('btn-replay-level').addEventListener('click', () => loadLevel(state.level));
 
@@ -2216,19 +2218,26 @@
     toast(loopOn ? 'Repeat One ON' : 'Repeat One OFF');
   });
 
-  document.getElementById('music-upload').addEventListener('change', (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
+  function addAudioFiles(fileList) {
+    const audioExts = /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm)$/i;
+    const files = Array.from(fileList || []).filter(f => (f.type && f.type.startsWith('audio/')) || audioExts.test(f.name));
+    if (!files.length) {
+      toast('No audio files found');
+      return;
+    }
     const wasEmpty = playlist.length === 0;
     files.forEach((f) => {
       const cleanName = f.name.replace(/\.[^/.]+$/, '');
       playlist.push({ name: cleanName, url: URL.createObjectURL(f) });
     });
     renderPlaylist();
-    toast(`Added ${files.length} song${files.length > 1 ? 's' : ''}`);
+    toast(`Loaded ${files.length} song${files.length > 1 ? 's' : ''}`);
     if (wasEmpty) loadAndPlayTrack(0);
     else syncMusicUI();
-  });
+  }
+
+  document.getElementById('music-upload').addEventListener('change', (e) => addAudioFiles(e.target.files));
+  document.getElementById('music-folder').addEventListener('change', (e) => addAudioFiles(e.target.files));
 
   document.getElementById('music-clear').addEventListener('click', () => {
     audioEl.pause();
